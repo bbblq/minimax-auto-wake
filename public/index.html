@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MiniMax 5小时自动激活助手</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #131924;
+      --surface-2: #192130;
+      --border: #253046;
+      --text: #e6edf7;
+      --muted: #8b9bb4;
+      --primary: #4f8cff;
+      --primary-hover: #3b78eb;
+      --success: #22c55e;
+      --success-bg: rgba(34, 197, 94, 0.14);
+      --warning: #f59e0b;
+      --warning-bg: rgba(245, 158, 11, 0.14);
+      --danger: #ef4444;
+      --danger-bg: rgba(239, 68, 68, 0.14);
+      --radius: 12px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 20px 18px 48px;
+    }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .badge.ok { color: var(--success); background: var(--success-bg); border-color: rgba(34,197,94,0.3); }
+    .badge.warn { color: var(--warning); background: var(--warning-bg); border-color: rgba(245,158,11,0.3); }
+    .badge.err { color: var(--danger); background: var(--danger-bg); border-color: rgba(239,68,68,0.3); }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .sub-info {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+    }
+    button:hover:not(:disabled) { background: #212c40; border-color: #354563; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    button.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    button.primary:hover:not(:disabled) { background: var(--primary-hover); }
+    button.danger { color: #fca5a5; border-color: rgba(239,68,68,0.35); }
+    button.danger:hover:not(:disabled) { background: var(--danger-bg); }
+    button.small { padding: 4px 10px; font-size: 12px; }
+
+    .banner {
+      margin-bottom: 16px;
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      background: var(--warning-bg);
+      color: #fde68a;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 13px;
+    }
+    .banner.error {
+      border-color: rgba(239, 68, 68, 0.35);
+      background: var(--danger-bg);
+      color: #fecaca;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 1040px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .big-num {
+      font-size: 26px;
+      font-weight: 700;
+      font-family: var(--mono);
+      letter-spacing: -0.5px;
+    }
+
+    .big-sub {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+      margin-left: 4px;
+    }
+
+    .progress {
+      width: 100%;
+      height: 8px;
+      background: #1d2638;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #3b82f6, #22c55e);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+    .progress-bar.low { background: linear-gradient(90deg, #ef4444, #f59e0b); }
+
+    .meta-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .meta-val {
+      color: var(--text);
+      font-family: var(--mono);
+      text-align: right;
+    }
+
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .tabs {
+      display: inline-flex;
+      gap: 4px;
+      background: var(--bg);
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .tab {
+      padding: 4px 10px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      border-radius: 6px;
+    }
+    .tab.active {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      white-space: nowrap;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    td.wrap {
+      white-space: normal;
+      min-width: 180px;
+      max-width: 340px;
+      word-break: break-word;
+    }
+
+    .mono { font-family: var(--mono); }
+
+    .models-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .model-chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 12px;
+    }
+
+    details {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      margin-bottom: 16px;
+    }
+
+    summary {
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      user-select: none;
+    }
+
+    pre {
+      margin: 12px 0 0;
+      padding: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: #cbd5e1;
+      max-height: 320px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 660px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .field.full { grid-column: 1 / -1; }
+
+    label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 8px 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 13px;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .hint {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .modal-foot {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.2s, transform 0.2s;
+      pointer-events: none;
+      z-index: 80;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.ok { border-color: rgba(34,197,94,0.5); }
+    .toast.err { border-color: rgba(239,68,68,0.5); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="title-group">
+        <div class="title-row">
+          <h1>MiniMax 5小时自动激活助手</h1>
+          <span id="statusBadge" class="badge"><span class="dot"></span> 加载中...</span>
+          <span id="envBadge" class="badge">-</span>
+        </div>
+        <div class="sub-info">
+          <span id="keyInfo">Key: -</span>
+          <span id="endpointInfo">用量接口: -</span>
+          <span id="syncInfo">最近同步: -</span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="btnWakeNow" class="primary">立即测试触发</button>
+        <button id="btnRefreshQuota">刷新剩余用量</button>
+        <button id="btnToggleAuto">暂停自动触发</button>
+        <button id="btnOpenSettings">参数设置</button>
+      </div>
+    </header>
+
+    <div id="setupBanner" class="banner" style="display:none;">
+      <span>尚未配置 <strong>MINIMAX_API_KEY</strong>。请在项目根目录 <code>.env</code> 填入，或点击右侧直接设置。</span>
+      <button class="small primary" onclick="openSettings()">立即配置 Key</button>
+    </div>
+
+    <div id="quotaErrorBanner" class="banner error" style="display:none;">
+      <span id="quotaErrorText">用量查询失败</span>
+      <button class="small" onclick="refreshQuota()">重试查询</button>
+    </div>
+
+    <section class="grid">
+      <div class="card">
+        <div class="card-header">
+          <span>当前 5 小时剩余用量</span>
+          <button id="btnToggleCountMode" class="small" title="若发现剩余与已用相反，可一键切换解析方式">解析: 剩余量</button>
+        </div>
+        <div class="big-num" id="intervalFraction">- <span class="big-sub">/ -</span></div>
+        <div class="progress"><div class="progress-bar" id="intervalBar" style="width:0%"></div></div>
+        <div class="meta-list">
+          <div class="meta-row"><span>周期状态</span><span class="meta-val" id="windowStatusText">-</span></div>
+          <div class="meta-row"><span>剩余重置倒计时</span><span class="meta-val" id="windowCountdown">--:--:--</span></div>
+          <div class="meta-row"><span>开始 / 结束</span><span class="meta-val" id="windowTimes">-</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span>周额度（Weekly）</span>
+          <span id="weeklyPct" class="mono">-</span>
+        </div>
+        <div class="big-num" id="weeklyFraction">-</div>
+        <div class="progress"><div class="progress-bar" id="weeklyBar" style="width:0%"></div></div>
+        <div class="meta-list">
+          <div class="meta-row"><span>本周已用</span><span class="meta-val" id="weeklyUsed">-</span></div>
+          <div class="meta-row"><span>周重置时间</span><span class="meta-val" id="weeklyReset">-</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span>下次自动激活</span>
+          <span id="modeBadge" class="badge">-</span>
+        </div>
+        <div class="big-num" id="nextWakeCountdown">--:--:--</div>
+        <div class="meta-list">
+          <div class="meta-row"><span>预计触发时间</span><span class="meta-val" id="nextWakeTime">-</span></div>
+          <div class="meta-row"><span>调度原因</span><span class="meta-val" id="nextWakeReason" style="max-width:190px;white-space:normal;">-</span></div>
+          <div class="meta-row"><span>连续失败</span><span class="meta-val" id="failStreak">0 次</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span>触发统计</span>
+          <span id="lastLatency" class="mono">-</span>
+        </div>
+        <div class="big-num" id="statTotal">0 <span class="big-sub">次</span></div>
+        <div class="meta-list">
+          <div class="meta-row"><span>成功 / 失败</span><span class="meta-val" id="statSuccessFail">0 / 0</span></div>
+          <div class="meta-row"><span>今日触发</span><span class="meta-val" id="statToday">0 次</span></div>
+          <div class="meta-row"><span>上次自动激活</span><span class="meta-val" id="statLastAuto">-</span></div>
+        </div>
+      </div>
+    </section>
+
+    <div id="multiModelBox" class="models-strip" style="display:none;"></div>
+
+    <details id="rawQuotaDetails">
+      <summary>调试信息：查看 Quota API 原始返回 JSON / 接口探测详情</summary>
+      <pre id="rawQuotaJson">暂无数据</pre>
+    </details>
+
+    <section class="section">
+      <div class="section-head">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+          <h2 class="section-title">触发记录</h2>
+          <div class="tabs">
+            <button class="tab active" data-filter="all" onclick="setFilter('all')">全部</button>
+            <button class="tab" data-filter="success" onclick="setFilter('success')">成功</button>
+            <button class="tab" data-filter="fail" onclick="setFilter('fail')">失败</button>
+          </div>
+        </div>
+        <button class="small danger" id="btnClearHistory">清空记录</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>时间</th>
+              <th>来源</th>
+              <th>状态</th>
+              <th>模型 / 区域</th>
+              <th>耗时</th>
+              <th>Tokens</th>
+              <th>触发前后剩余</th>
+              <th>响应 / 报错详情</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody">
+            <tr><td colspan="8" style="color:var(--muted);text-align:center;padding:24px;">暂无触发记录</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- 参数设置弹窗 -->
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="section-head" style="margin-bottom:4px;">
+        <h2 class="section-title">参数设置</h2>
+        <button class="small" onclick="closeSettings()">关闭</button>
+      </div>
+      <div class="hint">界面修改会持久化到 <code>data/state.json</code>，立即生效；留空 API Key 表示保持当前 Key 不变。</div>
+
+      <form id="settingsForm" class="form-grid">
+        <div class="field full">
+          <label for="fApiKey">MINIMAX_API_KEY</label>
+          <input id="fApiKey" type="password" placeholder="留空表示不修改；支持 sk-cp-... 订阅 Key" autocomplete="off" />
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:2px;">
+            <span class="hint" id="fApiKeyHint">当前未配置</span>
+            <label style="display:inline-flex;align-items:center;gap:4px;font-weight:400;cursor:pointer;">
+              <input id="fClearApiKey" type="checkbox" style="width:auto;" /> 清除界面保存的 Key（回退到环境变量）
+            </label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="fRegion">区域 (MINIMAX_REGION)</label>
+          <select id="fRegion">
+            <option value="auto">auto（自动探测国内/国际）</option>
+            <option value="cn">cn（国内版 minimaxi.com）</option>
+            <option value="global">global（国际版 minimax.io）</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="fProtocol">调用协议 (MINIMAX_PROTOCOL)</label>
+          <select id="fProtocol">
+            <option value="openai">openai（/v1/chat/completions）</option>
+            <option value="anthropic">anthropic（/anthropic/v1/messages）</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="fModel">模型名称 (MINIMAX_MODEL)</label>
+          <input id="fModel" list="modelPresets" placeholder="MiniMax-M2.7" />
+          <datalist id="modelPresets">
+            <option value="MiniMax-M2.7"></option>
+            <option value="MiniMax-M2.5"></option>
+            <option value="MiniMax-M3"></option>
+            <option value="MiniMax-M3.1-Flash"></option>
+            <option value="MiniMax-M4"></option>
+          </datalist>
+        </div>
+
+        <div class="field">
+          <label for="fWakeMode">触发模式 (WAKE_MODE)</label>
+          <select id="fWakeMode">
+            <option value="smart">smart（智能跟踪 5h 周期到期激活）</option>
+            <option value="interval">interval（固定间隔激活）</option>
+            <option value="schedule">schedule（每日定点激活）</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="fBuffer">周期结束缓冲秒数</label>
+          <input id="fBuffer" type="number" min="0" max="1800" />
+        </div>
+
+        <div class="field">
+          <label for="fPoll">用量轮询间隔（秒）</label>
+          <input id="fPoll" type="number" min="10" max="3600" />
+        </div>
+
+        <div class="field">
+          <label for="fFallback">固定/降级间隔（分钟）</label>
+          <input id="fFallback" type="number" min="1" max="1440" />
+        </div>
+
+        <div class="field">
+          <label for="fScheduleTimes">每日定点时间（逗号分隔）</label>
+          <input id="fScheduleTimes" placeholder="07:00,12:05,17:10,22:15" />
+        </div>
+
+        <div class="field">
+          <label for="fActiveHours">活跃时段（可选，留空 24h）</label>
+          <input id="fActiveHours" placeholder="例如 08:00-23:00" />
+        </div>
+
+        <div class="field">
+          <label for="fCountMode">用量字段含义</label>
+          <select id="fCountMode">
+            <option value="remaining">remaining（接口字段为剩余次数）</option>
+            <option value="used">used（接口字段为已用次数）</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="fPrompt">激活提示词 (WAKE_PROMPT)</label>
+          <input id="fPrompt" placeholder="hi" />
+        </div>
+
+        <div class="field">
+          <label for="fMaxTokens">最大返回 Token (WAKE_MAX_TOKENS)</label>
+          <input id="fMaxTokens" type="number" min="1" max="64" />
+        </div>
+
+        <div class="field full">
+          <details style="margin:0;">
+            <summary>高级设置：自定义 API Host / Quota 查询地址</summary>
+            <div class="form-grid" style="margin-top:10px;">
+              <div class="field full">
+                <label for="fApiHost">自定义对话 Host (MINIMAX_API_HOST)</label>
+                <input id="fApiHost" placeholder="留空按区域自动选择，例如 https://api.minimaxi.com" />
+              </div>
+              <div class="field full">
+                <label for="fQuotaUrl">自定义用量查询 URL (MINIMAX_QUOTA_URL)</label>
+                <input id="fQuotaUrl" placeholder="留空按区域自动探测官方端点" />
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <div class="modal-foot full" style="grid-column:1 / -1;">
+          <button type="button" onclick="closeSettings()">取消</button>
+          <button type="submit" class="primary" id="btnSaveSettings">保存并应用</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    let currentData = null;
+    let currentFilter = 'all';
+    let serverOffsetMs = 0;
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'toast show ' + (isError ? 'err' : 'ok');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => { el.className = 'toast'; }, 3200);
+    }
+
+    function formatDateTime(ts) {
+      if (!ts) return '-';
+      const d = new Date(ts);
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+    function formatShortTime(ts) {
+      if (!ts) return '-';
+      const d = new Date(ts);
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function formatDuration(ms) {
+      if (ms === null || ms === undefined || ms < 0) return '--:--:--';
+      const totalSec = Math.floor(ms / 1000);
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${pad(h)}:${pad(m)}:${pad(s)}`;
+    }
+
+    function pickPrimaryModel(quota, preferredModel) {
+      const models = quota?.models || [];
+      if (!models.length) return null;
+      const target = String(preferredModel || '').trim().toLowerCase();
+      if (target) {
+        const exact = models.find((m) => String(m.modelName || '').toLowerCase() === target);
+        if (exact) return exact;
+        const wild = models.find((m) => {
+          const n = String(m.modelName || '').toLowerCase();
+          if (n.endsWith('*')) return target.startsWith(n.slice(0, -1));
+          return target.startsWith(n) || n.startsWith(target);
+        });
+        if (wild) return wild;
+      }
+      const generalBucket = models.find((m) =>
+        ['general', 'text', 'coding'].includes(String(m.modelName || '').toLowerCase()),
+      );
+      if (generalBucket) return generalBucket;
+      return models[0];
+    }
+
+    function formatQuotaSnap(q) {
+      if (!q) return '-';
+      if (q.intervalTotal > 0) return `${q.intervalRemaining}/${q.intervalTotal}`;
+      if (q.intervalRemainingPercent !== null && q.intervalRemainingPercent !== undefined) {
+        return `${q.intervalRemainingPercent}%`;
+      }
+      return '-';
+    }
+
+    function triggerLabel(type) {
+      const map = {
+        manual: '手动触发',
+        auto_window: '周期到期',
+        auto_interval: '固定间隔',
+        auto_schedule: '每日定点',
+      };
+      return map[type] || type || '-';
+    }
+
+    function modeLabel(mode) {
+      const map = { smart: '智能周期', interval: '固定间隔', schedule: '每日定点' };
+      return map[mode] || mode;
+    }
+
+    function render() {
+      if (!currentData) return;
+      const { config, scheduler, quota, lastQuotaError, summary, history } = currentData;
+
+      // Header status
+      const statusBadge = document.getElementById('statusBadge');
+      if (!config.hasApiKey) {
+        statusBadge.className = 'badge warn';
+        statusBadge.innerHTML = '<span class="dot"></span> 未配置 Key';
+      } else if (scheduler.wakeInFlight) {
+        statusBadge.className = 'badge ok';
+        statusBadge.innerHTML = '<span class="dot"></span> 正在激活...';
+      } else if (scheduler.enabled) {
+        statusBadge.className = 'badge ok';
+        statusBadge.innerHTML = '<span class="dot"></span> 自动运行中';
+      } else {
+        statusBadge.className = 'badge warn';
+        statusBadge.innerHTML = '<span class="dot"></span> 已暂停';
+      }
+
+      document.getElementById('envBadge').textContent = `${config.region} · ${config.protocol} · ${config.model}`;
+      document.getElementById('keyInfo').textContent = config.hasApiKey
+        ? `Key: ${config.apiKeyMasked} (${config.apiKeySource === 'env' ? '环境变量' : '界面配置'})`
+        : 'Key: 未配置';
+      document.getElementById('endpointInfo').textContent = quota?.endpoint
+        ? `用量接口: ${quota.endpoint}`
+        : '用量接口: 尚未获取';
+      document.getElementById('syncInfo').textContent = quota?.fetchedAt
+        ? `最近同步: ${formatDateTime(quota.fetchedAt)}`
+        : '最近同步: -';
+
+      document.getElementById('btnToggleAuto').textContent = scheduler.enabled ? '暂停自动触发' : '开启自动触发';
+      document.getElementById('btnWakeNow').disabled = !config.hasApiKey || scheduler.wakeInFlight;
+      document.getElementById('btnRefreshQuota').disabled = !config.hasApiKey || scheduler.quotaInFlight;
+
+      document.getElementById('setupBanner').style.display = config.hasApiKey ? 'none' : 'flex';
+      const errBanner = document.getElementById('quotaErrorBanner');
+      if (config.hasApiKey && lastQuotaError) {
+        errBanner.style.display = 'flex';
+        document.getElementById('quotaErrorText').textContent = `用量查询异常：${lastQuotaError.message}`;
+      } else {
+        errBanner.style.display = 'none';
+      }
+
+      // Quota cards
+      const primary = pickPrimaryModel(quota, config.model);
+      const countModeBtn = document.getElementById('btnToggleCountMode');
+      if (primary && primary.quotaDisplayType === 'percent') {
+        countModeBtn.textContent = '百分比模式';
+        countModeBtn.disabled = true;
+        countModeBtn.title = '当前订阅接口直接返回剩余百分比，无需切换计数方向';
+      } else {
+        countModeBtn.disabled = false;
+        countModeBtn.title = '若发现剩余与已用相反，可一键切换解析方式';
+        countModeBtn.textContent =
+          config.usageCountMode === 'remaining' ? '解析: 剩余量' : '解析: 已用量';
+      }
+
+      if (primary) {
+        let pct = 0;
+        if (primary.quotaDisplayType === 'count') {
+          pct = primary.intervalTotal > 0
+            ? Math.min(100, Math.max(0, Math.round((primary.intervalRemaining / primary.intervalTotal) * 100)))
+            : 0;
+          document.getElementById('intervalFraction').innerHTML =
+            `${primary.intervalRemaining} <span class="big-sub">/ ${primary.intervalTotal} (${pct}%)</span>`;
+        } else if (primary.quotaDisplayType === 'percent') {
+          pct = primary.intervalRemainingPercent ?? 0;
+          const usedPct = primary.intervalUsedPercent ?? Math.max(0, 100 - pct);
+          document.getElementById('intervalFraction').innerHTML =
+            `${pct}% <span class="big-sub">已用 ${usedPct}%</span>`;
+        } else {
+          document.getElementById('intervalFraction').innerHTML = '- <span class="big-sub">/ -</span>';
+        }
+
+        const bar = document.getElementById('intervalBar');
+        bar.style.width = `${pct}%`;
+        bar.className = 'progress-bar' + (pct <= 20 ? ' low' : '');
+
+        const active = primary.endTime > (Date.now() + serverOffsetMs);
+        document.getElementById('windowStatusText').textContent = active ? '周期激活中' : '未激活 / 已过期';
+        document.getElementById('windowTimes').textContent =
+          primary.startTime || primary.endTime
+            ? `${formatShortTime(primary.startTime)} ~ ${formatShortTime(primary.endTime)}`
+            : '-';
+
+        const weeklyType = primary.weeklyDisplayType || (primary.hasWeekly ? 'count' : 'none');
+        if (weeklyType === 'count') {
+          const wPct = primary.weeklyRemainingPercent !== null && primary.weeklyRemainingPercent !== undefined
+            ? primary.weeklyRemainingPercent
+            : (primary.weeklyTotal > 0
+                ? Math.min(100, Math.max(0, Math.round((primary.weeklyRemaining / primary.weeklyTotal) * 100)))
+                : 0);
+          document.getElementById('weeklyPct').textContent = `${wPct}%`;
+          document.getElementById('weeklyFraction').innerHTML =
+            `${primary.weeklyRemaining} <span class="big-sub">/ ${primary.weeklyTotal}</span>`;
+          document.getElementById('weeklyBar').style.width = `${wPct}%`;
+          document.getElementById('weeklyUsed').textContent = `${primary.weeklyUsed}`;
+          document.getElementById('weeklyReset').textContent = primary.weeklyEndTime
+            ? formatDateTime(primary.weeklyEndTime)
+            : '-';
+        } else if (weeklyType === 'unlimited') {
+          const wPct = primary.weeklyRemainingPercent ?? 100;
+          document.getElementById('weeklyPct').textContent = '不限周总量';
+          document.getElementById('weeklyFraction').innerHTML =
+            `<span style="font-size:20px;">无周限额</span> <span class="big-sub">剩余 ${wPct}%</span>`;
+          document.getElementById('weeklyBar').style.width = `${wPct}%`;
+          document.getElementById('weeklyUsed').textContent = '不限';
+          document.getElementById('weeklyReset').textContent = primary.weeklyEndTime
+            ? formatDateTime(primary.weeklyEndTime)
+            : '-';
+        } else if (weeklyType === 'percent') {
+          const wPct = primary.weeklyRemainingPercent ?? 0;
+          const wUsedPct = primary.weeklyUsedPercent ?? Math.max(0, 100 - wPct);
+          document.getElementById('weeklyPct').textContent = `${wPct}%`;
+          document.getElementById('weeklyFraction').innerHTML =
+            `${wPct}% <span class="big-sub">已用 ${wUsedPct}%</span>`;
+          document.getElementById('weeklyBar').style.width = `${wPct}%`;
+          document.getElementById('weeklyUsed').textContent = `${wUsedPct}%`;
+          document.getElementById('weeklyReset').textContent = primary.weeklyEndTime
+            ? formatDateTime(primary.weeklyEndTime)
+            : '-';
+        } else {
+          document.getElementById('weeklyPct').textContent = '无周限额';
+          document.getElementById('weeklyFraction').innerHTML = '<span style="font-size:15px;color:var(--muted);">接口未返回周额度</span>';
+          document.getElementById('weeklyBar').style.width = '0%';
+          document.getElementById('weeklyUsed').textContent = '-';
+          document.getElementById('weeklyReset').textContent = '-';
+        }
+      } else {
+        document.getElementById('intervalFraction').innerHTML = '- <span class="big-sub">/ -</span>';
+        document.getElementById('intervalBar').style.width = '0%';
+        document.getElementById('windowStatusText').textContent = '-';
+        document.getElementById('windowTimes').textContent = '-';
+        document.getElementById('weeklyPct').textContent = '-';
+        document.getElementById('weeklyFraction').textContent = '-';
+        document.getElementById('weeklyBar').style.width = '0%';
+        document.getElementById('weeklyUsed').textContent = '-';
+        document.getElementById('weeklyReset').textContent = '-';
+      }
+
+      // Multiple models strip
+      const multiBox = document.getElementById('multiModelBox');
+      if (quota?.models?.length > 1) {
+        multiBox.style.display = 'grid';
+        multiBox.innerHTML = quota.models.map((m) => {
+          const label = m.intervalTotal > 0
+            ? `${m.intervalRemaining} / ${m.intervalTotal} (${m.intervalRemainingPercent ?? 0}%)`
+            : (m.intervalRemainingPercent !== null && m.intervalRemainingPercent !== undefined
+                ? `剩余 ${m.intervalRemainingPercent}%`
+                : '-');
+          return `
+          <div class="model-chip">
+            <div style="display:flex;justify-content:space-between;font-weight:700;margin-bottom:4px;">
+              <span>${escapeHtml(m.modelName)}</span>
+              <span class="mono">${escapeHtml(label)}</span>
+            </div>
+            <div style="color:var(--muted);">结束: ${formatDateTime(m.endTime)}</div>
+          </div>
+        `;
+        }).join('');
+      } else {
+        multiBox.style.display = 'none';
+      }
+
+      // Next wake card
+      document.getElementById('modeBadge').textContent = modeLabel(scheduler.mode);
+      document.getElementById('nextWakeTime').textContent = scheduler.nextWakeAt
+        ? formatDateTime(scheduler.nextWakeAt)
+        : '未安排';
+      document.getElementById('nextWakeReason').textContent = scheduler.nextWakeReason || '-';
+      document.getElementById('failStreak').textContent = `${scheduler.consecutiveFailures || 0} 次`;
+
+      // Stats card
+      document.getElementById('statTotal').innerHTML = `${summary.totalTriggers} <span class="big-sub">次</span>`;
+      document.getElementById('statSuccessFail').textContent = `${summary.successCount} / ${summary.failCount}`;
+      document.getElementById('statToday').textContent = `${summary.todayCount} 次`;
+      document.getElementById('statLastAuto').textContent = scheduler.lastAutoWakeAt
+        ? formatDateTime(scheduler.lastAutoWakeAt)
+        : '-';
+      document.getElementById('lastLatency').textContent = summary.lastLatencyMs !== null
+        ? `最近耗时 ${summary.lastLatencyMs} ms`
+        : '-';
+
+      // Raw debug JSON
+      const rawBox = document.getElementById('rawQuotaJson');
+      if (quota?.raw) {
+        rawBox.textContent = JSON.stringify(quota.raw, null, 2);
+      } else if (lastQuotaError) {
+        rawBox.textContent = JSON.stringify(lastQuotaError, null, 2);
+      } else {
+        rawBox.textContent = '暂无数据';
+      }
+
+      renderHistory(history || []);
+      tickCountdowns();
+    }
+
+    function renderHistory(history) {
+      const filtered = history.filter((item) => {
+        if (currentFilter === 'success') return item.success;
+        if (currentFilter === 'fail') return !item.success;
+        return true;
+      });
+
+      const tbody = document.getElementById('historyBody');
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="8" style="color:var(--muted);text-align:center;padding:24px;">暂无匹配的触发记录</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((item) => {
+        const statusHtml = item.success
+          ? '<span class="badge ok">成功</span>'
+          : '<span class="badge err">失败</span>';
+
+        const tokens = item.usage
+          ? `${item.usage.totalTokens || 0} (${item.usage.promptTokens || 0}+${item.usage.completionTokens || 0})`
+          : '-';
+
+        const beforeTxt = formatQuotaSnap(item.quotaBefore);
+        const afterTxt = formatQuotaSnap(item.quotaAfter);
+        const quotaDiff = item.quotaBefore || item.quotaAfter ? `${beforeTxt} → ${afterTxt}` : '-';
+
+        const detail = item.success
+          ? (item.replyPreview ? `回复: "${item.replyPreview}"` : '请求成功')
+          : (item.error || '未知错误');
+
+        return `
+          <tr>
+            <td class="mono">${escapeHtml(formatDateTime(item.timestamp))}</td>
+            <td>${escapeHtml(triggerLabel(item.triggerType))}</td>
+            <td>${statusHtml}</td>
+            <td>${escapeHtml(item.model || '-')} <span style="color:var(--muted);">(${escapeHtml(item.region || '-')})</span></td>
+            <td class="mono">${item.latencyMs ? item.latencyMs + ' ms' : '-'}</td>
+            <td class="mono">${escapeHtml(tokens)}</td>
+            <td class="mono">${escapeHtml(quotaDiff)}</td>
+            <td class="wrap" style="color:${item.success ? 'var(--text)' : '#fca5a5'};">${escapeHtml(detail)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function tickCountdowns() {
+      if (!currentData) return;
+      const now = Date.now() + serverOffsetMs;
+      const primary = pickPrimaryModel(currentData.quota, currentData.config.model);
+
+      if (primary && primary.endTime > now) {
+        document.getElementById('windowCountdown').textContent = formatDuration(primary.endTime - now);
+        document.getElementById('windowStatusText').textContent = '周期激活中';
+      } else if (primary) {
+        document.getElementById('windowCountdown').textContent = '00:00:00';
+        document.getElementById('windowStatusText').textContent = '未激活 / 已过期';
+      } else {
+        document.getElementById('windowCountdown').textContent = '--:--:--';
+      }
+
+      const nextAt = currentData.scheduler?.nextWakeAt;
+      if (nextAt) {
+        document.getElementById('nextWakeCountdown').textContent = formatDuration(Math.max(0, nextAt - now));
+      } else {
+        document.getElementById('nextWakeCountdown').textContent = '--:--:--';
+      }
+    }
+
+    async function fetchStatus() {
+      try {
+        const res = await fetch('/api/status', { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (data.serverTime) {
+          serverOffsetMs = data.serverTime - Date.now();
+        }
+        currentData = data;
+        render();
+      } catch (err) {
+        showToast('获取状态失败: ' + err.message, true);
+      }
+    }
+
+    async function wakeNow() {
+      const btn = document.getElementById('btnWakeNow');
+      btn.disabled = true;
+      btn.textContent = '触发中...';
+      try {
+        const res = await fetch('/api/wake', { method: 'POST' });
+        const data = await res.json();
+        if (data.payload) {
+          currentData = data.payload;
+          render();
+        } else {
+          await fetchStatus();
+        }
+        if (data.ok) {
+          showToast(`触发成功 (${data.record?.latencyMs || 0} ms)`);
+        } else {
+          showToast(data.record?.error || data.error || '触发失败', true);
+        }
+      } catch (err) {
+        showToast('请求失败: ' + err.message, true);
+      } finally {
+        btn.textContent = '立即测试触发';
+        if (currentData) render();
+      }
+    }
+
+    async function refreshQuota() {
+      const btn = document.getElementById('btnRefreshQuota');
+      btn.disabled = true;
+      btn.textContent = '刷新中...';
+      try {
+        const res = await fetch('/api/quota/refresh', { method: 'POST' });
+        const data = await res.json();
+        if (data.payload) {
+          currentData = data.payload;
+          render();
+        } else {
+          await fetchStatus();
+        }
+        if (data.ok) {
+          showToast('剩余用量已刷新');
+        } else {
+          showToast(data.error?.message || '用量刷新失败', true);
+        }
+      } catch (err) {
+        showToast('刷新失败: ' + err.message, true);
+      } finally {
+        btn.textContent = '刷新剩余用量';
+        if (currentData) render();
+      }
+    }
+
+    async function toggleAuto() {
+      try {
+        const res = await fetch('/api/scheduler/toggle', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({}),
+        });
+        const data = await res.json();
+        if (data.payload) {
+          currentData = data.payload;
+          render();
+        }
+        showToast(data.enabled ? '已开启自动触发' : '已暂停自动触发');
+      } catch (err) {
+        showToast('切换失败: ' + err.message, true);
+      }
+    }
+
+    async function toggleCountMode() {
+      if (!currentData) return;
+      const next = currentData.config.usageCountMode === 'remaining' ? 'used' : 'remaining';
+      try {
+        const res = await fetch('/api/settings', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ usageCountMode: next, refreshQuota: false }),
+        });
+        const data = await res.json();
+        if (data.payload) {
+          currentData = data.payload;
+          render();
+        }
+        showToast(`已切换为：${next === 'remaining' ? '剩余量模式' : '已用量模式'}`);
+      } catch (err) {
+        showToast('切换失败: ' + err.message, true);
+      }
+    }
+
+    async function clearHistory() {
+      if (!confirm('确认清空全部触发记录吗？')) return;
+      try {
+        const res = await fetch('/api/history', { method: 'DELETE' });
+        const data = await res.json();
+        if (data.payload) {
+          currentData = data.payload;
+          render();
+        }
+        showToast('触发记录已清空');
+      } catch (err) {
+        showToast('清空失败: ' + err.message, true);
+      }
+    }
+
+    function setFilter(filter) {
+      currentFilter = filter;
+      document.querySelectorAll('.tab').forEach((el) => {
+        el.classList.toggle('active', el.dataset.filter === filter);
+      });
+      if (currentData) renderHistory(currentData.history || []);
+    }
+
+    function openSettings() {
+      if (!currentData) return;
+      const c = currentData.config;
+      document.getElementById('fApiKey').value = '';
+      document.getElementById('fClearApiKey').checked = false;
+      document.getElementById('fApiKeyHint').textContent = c.hasApiKey
+        ? `当前 Key: ${c.apiKeyMasked} (${c.apiKeySource === 'env' ? '来自环境变量/.env' : '来自界面设置'})`
+        : '当前未配置 Key';
+      document.getElementById('fRegion').value = c.region;
+      document.getElementById('fProtocol').value = c.protocol;
+      document.getElementById('fModel').value = c.model;
+      document.getElementById('fWakeMode').value = c.wakeMode;
+      document.getElementById('fBuffer').value = c.windowBufferSeconds;
+      document.getElementById('fPoll').value = c.pollIntervalSeconds;
+      document.getElementById('fFallback').value = c.fallbackIntervalMinutes;
+      document.getElementById('fScheduleTimes').value = (c.scheduleTimes || []).join(',');
+      document.getElementById('fActiveHours').value = c.activeHours || '';
+      document.getElementById('fCountMode').value = c.usageCountMode;
+      document.getElementById('fPrompt').value = c.wakePrompt;
+      document.getElementById('fMaxTokens').value = c.wakeMaxTokens;
+      document.getElementById('fApiHost').value = c.apiHost || '';
+      document.getElementById('fQuotaUrl').value = c.quotaUrl || '';
+      document.getElementById('settingsModal').classList.add('open');
+    }
+
+    function closeSettings() {
+      document.getElementById('settingsModal').classList.remove('open');
+    }
+
+    document.getElementById('settingsForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btnSaveSettings');
+      btn.disabled = true;
+      btn.textContent = '保存中...';
+
+      const payload = {
+        apiKey: document.getElementById('fApiKey').value.trim(),
+        clearApiKey: document.getElementById('fClearApiKey').checked,
+        region: document.getElementById('fRegion').value,
+        protocol: document.getElementById('fProtocol').value,
+        model: document.getElementById('fModel').value.trim(),
+        wakeMode: document.getElementById('fWakeMode').value,
+        windowBufferSeconds: Number(document.getElementById('fBuffer').value),
+        pollIntervalSeconds: Number(document.getElementById('fPoll').value),
+        fallbackIntervalMinutes: Number(document.getElementById('fFallback').value),
+        scheduleTimes: document.getElementById('fScheduleTimes').value,
+        activeHours: document.getElementById('fActiveHours').value.trim(),
+        usageCountMode: document.getElementById('fCountMode').value,
+        wakePrompt: document.getElementById('fPrompt').value.trim(),
+        wakeMaxTokens: Number(document.getElementById('fMaxTokens').value),
+        apiHost: document.getElementById('fApiHost').value.trim(),
+        quotaUrl: document.getElementById('fQuotaUrl').value.trim(),
+      };
+
+      try {
+        const res = await fetch('/api/settings', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || '保存失败');
+        if (data.payload) {
+          currentData = data.payload;
+          render();
+        }
+        closeSettings();
+        showToast('设置已保存并应用');
+      } catch (err) {
+        showToast(err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '保存并应用';
+      }
+    });
+
+    document.getElementById('btnWakeNow').addEventListener('click', wakeNow);
+    document.getElementById('btnRefreshQuota').addEventListener('click', refreshQuota);
+    document.getElementById('btnToggleAuto').addEventListener('click', toggleAuto);
+    document.getElementById('btnOpenSettings').addEventListener('click', openSettings);
+    document.getElementById('btnToggleCountMode').addEventListener('click', toggleCountMode);
+    document.getElementById('btnClearHistory').addEventListener('click', clearHistory);
+
+    fetchStatus();
+    setInterval(fetchStatus, 15000);
+    setInterval(tickCountdowns, 1000);
+  </script>
+</body>
+</html>

@@ -1,0 +1,113 @@
+name: minimax-auto-wake
+
+services:
+  minimax-auto-wake:
+    image: bbblq/minimax-auto-wake:latest
+    container_name: minimax-auto-wake
+    restart: unless-stopped
+    ports:
+      - target: 3000
+        published: "3000"
+        protocol: tcp
+    volumes:
+      - type: bind
+        source: /DATA/AppData/minimax-auto-wake/data
+        target: /app/data
+    environment:
+      TZ: Asia/Shanghai
+      HOST: "0.0.0.0"
+      PORT: "3000"
+      DATA_DIR: /app/data
+      MINIMAX_API_KEY: ""
+      MINIMAX_REGION: auto
+      MINIMAX_PROTOCOL: openai
+      MINIMAX_MODEL: MiniMax-M3.1-Flash
+      WAKE_MODE: smart
+      AUTO_ENABLED: "true"
+      POLL_INTERVAL_SECONDS: "60"
+      WINDOW_BUFFER_SECONDS: "15"
+      FALLBACK_INTERVAL_MINUTES: "301"
+      ACTIVE_HOURS: ""
+      DASHBOARD_PASSWORD: ""
+    x-casaos:
+      envs:
+        - container: MINIMAX_API_KEY
+          description:
+            zh_cn: MiniMax 订阅 / Coding Plan API Key（例如 sk-cp-...，也可部署后在网页设置中填写）
+            en_us: MiniMax Subscription / Coding Plan API Key (e.g. sk-cp-...)
+        - container: MINIMAX_REGION
+          description:
+            zh_cn: 区域选择：auto（自动探测）/ cn（国内 minimaxi.com）/ global（国际 minimax.io）
+            en_us: Region (auto, cn, or global)
+        - container: MINIMAX_PROTOCOL
+          description:
+            zh_cn: 调用协议：openai 或 anthropic
+            en_us: API protocol (openai or anthropic)
+        - container: MINIMAX_MODEL
+          description:
+            zh_cn: 用于激活 5 小时窗口的模型名称（如 MiniMax-M3.1-Flash、MiniMax-M2.7）
+            en_us: Model name used for wake-up requests
+        - container: WAKE_MODE
+          description:
+            zh_cn: 触发模式：smart（按 5 小时到期自动激活）/ interval（固定间隔）/ schedule（每日定点）
+            en_us: Wake mode (smart, interval, or schedule)
+        - container: AUTO_ENABLED
+          description:
+            zh_cn: 是否开启自动定时触发（true / false）
+            en_us: Enable automatic wake scheduler (true / false)
+        - container: POLL_INTERVAL_SECONDS
+          description:
+            zh_cn: 轮询剩余用量的间隔秒数（默认 60）
+            en_us: Quota polling interval in seconds
+        - container: WINDOW_BUFFER_SECONDS
+          description:
+            zh_cn: 5 小时周期结束后的缓冲秒数（默认 15）
+            en_us: Buffer seconds after 5-hour window ends
+        - container: FALLBACK_INTERVAL_MINUTES
+          description:
+            zh_cn: 固定间隔或降级触发间隔分钟数（默认 301）
+            en_us: Fallback interval in minutes
+        - container: ACTIVE_HOURS
+          description:
+            zh_cn: 可选活跃时段，如 08:00-23:00，留空表示 7x24 小时
+            en_us: Optional active hours window (e.g. 08:00-23:00)
+        - container: DASHBOARD_PASSWORD
+          description:
+            zh_cn: 可选后台登录密码（Basic Auth，留空不启用）
+            en_us: Optional dashboard Basic Auth password
+        - container: TZ
+          description:
+            zh_cn: 容器时区（默认 Asia/Shanghai）
+            en_us: Container timezone
+      ports:
+        - container: "3000"
+          description:
+            zh_cn: Web 管理后台端口
+            en_us: Web Dashboard port
+      volumes:
+        - container: /app/data
+          description:
+            zh_cn: 触发记录、用量缓存与界面配置持久化目录
+            en_us: Persistent storage for state, history, and settings
+
+x-casaos:
+  architectures:
+    - amd64
+    - arm64
+  main: minimax-auto-wake
+  author: bbblq
+  category: Utilities
+  title:
+    zh_cn: MiniMax 5小时自动激活助手
+    en_us: MiniMax Auto Wake
+  tagline:
+    zh_cn: MiniMax 5小时滚动限额自动激活与用量监控面板
+    en_us: Auto-activate MiniMax 5-hour rolling quota windows with a Web Dashboard
+  description:
+    zh_cn: |
+      自动追踪 MiniMax 订阅的 5 小时滚动限额窗口，在周期到期后自动发送极简消息激活新一轮 5 小时额度，并提供 Web 后台实时查看剩余用量、重置倒计时与触发历史记录。
+    en_us: |
+      Automatically tracks MiniMax subscription 5-hour rolling quota windows, sends a minimal wake-up prompt when each window expires, and provides a Web Dashboard for remaining quota and trigger history.
+  scheme: http
+  port_map: "3000"
+  index: /

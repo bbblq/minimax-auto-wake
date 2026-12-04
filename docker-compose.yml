@@ -1,0 +1,25 @@
+services:
+  minimax-auto-wake:
+    image: bbblq/minimax-auto-wake:latest
+    container_name: minimax-auto-wake
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./data:/app/data
+    environment:
+      TZ: Asia/Shanghai
+      HOST: "0.0.0.0"
+      PORT: "3000"
+      DATA_DIR: /app/data
+      MINIMAX_API_KEY: ""
+      MINIMAX_REGION: auto
+      MINIMAX_PROTOCOL: openai
+      MINIMAX_MODEL: MiniMax-M3.1-Flash
+      WAKE_MODE: smart
+      AUTO_ENABLED: "true"
+      POLL_INTERVAL_SECONDS: "60"
+      WINDOW_BUFFER_SECONDS: "15"
+      FALLBACK_INTERVAL_MINUTES: "301"
+      ACTIVE_HOURS: ""
+      DASHBOARD_PASSWORD: ""

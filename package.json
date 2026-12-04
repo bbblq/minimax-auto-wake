@@ -1,0 +1,13 @@
+{
+  "name": "minimax-auto-wake",
+  "version": "1.0.0",
+  "description": "MiniMax 5小时滚动限额自动激活与用量监控后台（零依赖 Node.js）",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
