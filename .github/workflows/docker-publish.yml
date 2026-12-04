@@ -33,7 +33,9 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Log in to Docker Hub (optional)
-        if: ${{ secrets.DOCKERHUB_TOKEN != '' }}
+        if: env.DOCKERHUB_TOKEN != ''
+        env:
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME || github.repository_owner }}
@@ -42,6 +44,9 @@ jobs:
       - name: Build image tags
         id: meta
         shell: bash
+        env:
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
         run: |
           OWNER_LOWER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
           TAGS="ghcr.io/${OWNER_LOWER}/minimax-auto-wake:latest"
@@ -50,8 +55,8 @@ jobs:
             VERSION="${VERSION#v}"
             TAGS="${TAGS},ghcr.io/${OWNER_LOWER}/minimax-auto-wake:${VERSION}"
           fi
-          if [[ -n "${{ secrets.DOCKERHUB_TOKEN }}" ]]; then
-            DH_USER="${{ secrets.DOCKERHUB_USERNAME || github.repository_owner }}"
+          if [[ -n "$DOCKERHUB_TOKEN" ]]; then
+            DH_USER="${DOCKERHUB_USERNAME:-${{ github.repository_owner }}}"
             DH_USER_LOWER=$(echo "${DH_USER}" | tr '[:upper:]' '[:lower:]')
             TAGS="${TAGS},${DH_USER_LOWER}/minimax-auto-wake:latest"
             if [[ "${{ github.ref_type }}" == "tag" ]]; then
